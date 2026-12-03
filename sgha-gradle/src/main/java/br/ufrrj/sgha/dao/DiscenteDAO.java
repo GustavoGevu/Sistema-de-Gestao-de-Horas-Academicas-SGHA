@@ -16,7 +16,10 @@ public class DiscenteDAO extends GenericDAO<Discente, Long> {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery(
-                    "SELECT DISTINCT d FROM Discente d LEFT JOIN FETCH d.solicitacoes WHERE d.matricula = :mat",
+                    "SELECT DISTINCT d FROM Discente d " +
+                    "LEFT JOIN FETCH d.solicitacoes s " +
+                    "LEFT JOIN FETCH s.historico " +
+                    "WHERE d.matricula = :mat",
                     Discente.class)
                     .setParameter("mat", matricula.trim())
                     .getSingleResult();

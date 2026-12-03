@@ -2,6 +2,7 @@
 <%@ page import="br.ufrrj.sgha.model.Discente" %>
 <%@ page import="br.ufrrj.sgha.model.Solicitacao" %>
 <%@ page import="br.ufrrj.sgha.model.StatusSolicitacao" %>
+<%@ page import="br.ufrrj.sgha.model.HistoricoStatus" %>
 <%
     Discente discente = (Discente) request.getAttribute("discente");
     if (discente == null) {
@@ -25,6 +26,7 @@
         .btn-verde { background: #16a34a; color: #fff; }
         .btn-amarelo { background: #d97706; color: #fff; }
         .btn-vermelho { background: #dc2626; color: #fff; }
+        .parecer-box { margin-top: 6px; padding: 6px 8px; background: #0f172a; border-left: 3px solid #38bdf8; border-radius: 4px; font-size: 12px; color: #cbd5e1; }
         table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 8px; overflow: hidden; }
         th, td { padding: 12px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; vertical-align: top; }
         th { background: #334155; color: #93c5fd; }
@@ -52,7 +54,7 @@
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Documento</th>
+                <th>Documento / Parecer</th>
                 <th>Comissão Destino</th>
                 <th>Horas (Pret. / Homol.)</th>
                 <th>Status</th>
@@ -67,10 +69,25 @@
             <% } else {
                 for (Solicitacao s : discente.getSolicitacoes()) {
                     StatusSolicitacao st = s.getStatus();
+                    String ultimoParecerPublico = null;
+                    if (s.getHistorico() != null) {
+                        for (HistoricoStatus h : s.getHistorico()) {
+                            if (h.getParecerPublico() != null && !h.getParecerPublico().isBlank()) {
+                                ultimoParecerPublico = h.getParecerPublico();
+                            }
+                        }
+                    }
             %>
                 <tr>
                     <td><%= s.getId() %></td>
-                    <td><%= s.getTituloDocumento() %></td>
+                    <td>
+                        <strong><%= s.getTituloDocumento() %></strong>
+                        <% if (ultimoParecerPublico != null) { %>
+                            <div class="parecer-box">
+                                <strong>Parecer Público:</strong> <%= ultimoParecerPublico %>
+                            </div>
+                        <% } %>
+                    </td>
                     <td><%= s.getComissaoDestino() %></td>
                     <td><%= s.getHorasPretendidas() %>h / <strong><%= s.getHorasHomologadas() %>h</strong></td>
                     <td><strong><%= st %></strong></td>

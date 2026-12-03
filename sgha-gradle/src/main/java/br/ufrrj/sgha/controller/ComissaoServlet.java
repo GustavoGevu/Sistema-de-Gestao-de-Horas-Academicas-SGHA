@@ -70,7 +70,7 @@ public class ComissaoServlet extends HttpServlet {
                 response.sendRedirect(request.getContextPath() + "/index.jsp");
                 return;
             }
-
+            
             long solicitacaoId = Long.parseLong(request.getParameter("solicitacaoId"));
             String justificativa = request.getParameter("justificativa");
             solicitacaoDAO.restaurarSolicitacao(solicitacaoId, coordenador.getId(), justificativa);
@@ -78,6 +78,23 @@ public class ComissaoServlet extends HttpServlet {
             return;
         }
 
+        if ("cancelar".equals(acao)) {
+            HttpSession sessao = request.getSession(false);
+            UsuarioComissao avaliador = (sessao != null)
+                    ? (UsuarioComissao) sessao.getAttribute("usuarioComissaoLogado")
+                    : null;
+            if (avaliador == null) {
+                response.sendRedirect(request.getContextPath() + "/index.jsp");
+                return;
+            }
+
+            long solicitacaoId = Long.parseLong(request.getParameter("solicitacaoId"));
+            String motivo = request.getParameter("motivo");
+            solicitacaoDAO.cancelarSolicitacaoPelaComissao(solicitacaoId, avaliador.getId(), motivo);
+            response.sendRedirect(request.getContextPath() + "/comissao");
+            return;
+        }
+        
         String login = request.getParameter("login");
         String senha = request.getParameter("senha");
 

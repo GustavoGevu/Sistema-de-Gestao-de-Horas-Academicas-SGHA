@@ -91,8 +91,20 @@
                     <% if (duplicadas != null && !duplicadas.isEmpty()) { %>
                         <div class="alerta-dup">
                             <strong>Alerta de Possível Duplicidade Cruzada:</strong><br>
-                            <% for (Solicitacao d : duplicadas) { %>
-                                • ID #<%= d.getId() %> (<%= d.getComissaoDestino() %> - <%= d.getStatus() %>): "<%= d.getTituloDocumento() %>"<br>
+                            <% for (Solicitacao d : duplicadas) {
+                                String parecerAnterior = null;
+                                if (d.getHistorico() != null) {
+                                    for (HistoricoStatus hd : d.getHistorico()) {
+                                        if (hd.getParecerPublico() != null && !hd.getParecerPublico().isBlank()) {
+                                            parecerAnterior = hd.getParecerPublico();
+                                        }
+                                    }
+                                }
+                            %>
+                                • ID #<%= d.getId() %> (<%= d.getComissaoDestino() %> - <%= d.getStatus() %>): "<%= d.getTituloDocumento() %>"
+                                <% if (parecerAnterior != null) { %>
+                                    <br><span style="margin-left: 12px; color: #fcd34d;">↳ Parecer anterior: "<%= parecerAnterior %>"</span>
+                                <% } %><br>
                             <% } %>
                         </div>
                     <% } %>
@@ -119,20 +131,31 @@
                             <input type="text" name="justificativa" required placeholder="Motivo da restauração">
                             <button type="submit" class="btn-restaurar">Restaurar Solicitação</button>
                         </form>
-                    <% } else if (s.getStatus() == StatusSolicitacao.ENVIADA
-                            || s.getStatus() == StatusSolicitacao.RECURSO
-                            || (s.getStatus() == StatusSolicitacao.RECURSO_COLEGIADO && isCoordenador)) { %>
-                        <form action="<%= request.getContextPath() %>/comissao" method="post" style="display: flex; flex-direction: column; gap: 6px;">
-                            <input type="hidden" name="acao" value="avaliar">
-                            <input type="hidden" name="solicitacaoId" value="<%= s.getId() %>">
-                            <input type="text" name="novoTituloDocumento" placeholder="Corrigir nome doc. (opcional)">
-                            <input type="number" name="horasHomologadas" min="0" max="<%= s.getHorasPretendidas() %>" value="<%= s.getHorasPretendidas() %>" required placeholder="Horas" style="width: 100px;">
-                            <input type="text" name="parecerPublico" required placeholder="Parecer público (visível ao discente)">
-                            <input type="text" name="obsPrivada" placeholder="Obs. administrativa (privada)">
-                            <button type="submit" class="btn-avaliar">Homologar / Emitir Parecer</button>
-                        </form>
                     <% } else { %>
-                        <span style="color: #94a3b8; font-size: 13px;">Aguardando ação do discente ou concluída</span>
+                        <% if (s.getStatus() == StatusSolicitacao.ENVIADA
+                                || s.getStatus() == StatusSolicitacao.RECURSO
+                                || (s.getStatus() == StatusSolicitacao.RECURSO_COLEGIADO && isCoordenador)) { %>
+                            <form action="<%= request.getContextPath() %>/comissao" method="post" style="display: flex; flex-direction: column; gap: 6px;">
+                                <input type="hidden" name="acao" value="avaliar">
+                                <input type="hidden" name="solicitacaoId" value="<%= s.getId() %>">
+                                <input type="text" name="novoTituloDocumento" placeholder="Corrigir nome doc. (opcional)">
+                                <input type="number" name="horasHomologadas" min="0" max="<%= s.getHorasPretendidas() %>" value="<%= s.getHorasPretendidas() %>" required placeholder="Horas" style="width: 100px;">
+                                <input type="text" name="parecerPublico" required placeholder="Parecer público (visível ao discente)">
+                                <input type="text" name="obsPrivada" placeholder="Obs. administrativa (privada)">
+                                <button type="submit" class="btn-avaliar">Homologar / Emitir Parecer</button>
+                            </form>
+                        <% } else { %>
+                            <span style="color: #94a3b8; font-size: 13px;">Aguardando ação do discente ou concluída</span>
+                        <% } %>
+
+                        <% if (s.getStatus() != StatusSolicitacao.CANCELADA) { %>
+                            <form action="<%= request.getContextPath() %>/comissao" method="post" style="display: flex; gap: 4px; margin-top: 8px;">
+                                <input type="hidden" name="acao" value="cancelar">
+                                <input type="hidden" name="solicitacaoId" value="<%= s.getId() %>">
+                                <input type="text" name="motivo" required placeholder="Motivo cancelamento" style="width: 140px;">
+                                <button type="submit" class="btn-sair" style="padding: 5px 8px; font-size: 12px;">Cancelar</button>
+                            </form>
+                        <% } %>
                     <% } %>
                 </td>
             </tr>

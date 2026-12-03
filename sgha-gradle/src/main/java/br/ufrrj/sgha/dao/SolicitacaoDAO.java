@@ -194,6 +194,31 @@ public class SolicitacaoDAO extends GenericDAO<Solicitacao, Long> {
         }
     }
 
+    public void cancelarSolicitacaoPelaComissao(Long solicitacaoId, Long usuarioId, String motivo) {
+        EntityManager em = JPAUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            Solicitacao s = em.find(Solicitacao.class, solicitacaoId);
+            UsuarioComissao usuario = em.find(UsuarioComissao.class, usuarioId);
+            if (s == null || usuario == null) {
+                throw new IllegalArgumentException("Solicitação ou usuário não encontrado.");
+            }
+            MandatoComissao mandatoAtivo = usuario.getMandatoVigente(LocalDate.now());
+            if (mandatoAtivo == null || mandatoAtivo.getPerfil() == PerfilUsuario.SECRETARIO) {
+                throw new SecurityException("Perfil sem permissão para cancelar solicitações.");
+            }
+            s.cancelar(usuario.getNome(), mandatoAtivo.getPerfil(),
+                    (motivo != null && !motivo.isBlank()) ? motivo : "Cancelada administrativamente.");
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
     public void enviarSolicitacao(Long solicitacaoId, Long discenteId) {
         EntityManager em = JPAUtil.getEntityManager();
         EntityTransaction tx = em.getTransaction();
